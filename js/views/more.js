@@ -20,7 +20,9 @@ import {
 import { onAction, rerender, go, onForm } from '../bus.js';
 import { buildReportMarkdown } from '../report.js';
 import { buildShareFile, mergeShareFile } from '../sync.js';
-import { getCalendarMode, getCurrencyMode } from '../prefs.js';
+import {
+  ACCENT_COLORS, APPEARANCE_MODES, getCalendarMode, getCurrencyMode,
+} from '../prefs.js';
 
 const revealedAccounts = new Set();
 
@@ -64,6 +66,7 @@ function moreIndex() {
       ${navRow('#/more/accounts', 'card', L('حساب‌ها', 'Accounts'), L('فقط نام و چهار رقم آخر', 'Nickname and last 4 digits only'))}
       ${navRow('#/more/reminder', 'bell', L('یادآور روزانه', 'Daily reminder'), data.settings.reminderEnabled ? `${data.settings.reminderTime}` : L('خاموش', 'Off'))}
       ${navRow('#/more/display', 'calendar', L('تقویم و واحد پول', 'Calendar & currency'), L('تومان، ریال، دلار، یورو یا دلخواه؛ بدون تبدیل', 'Toman, Rial, USD, Euro or custom; no conversion'))}
+      ${navRow('#/more/appearance', 'palette', L('ظاهر برنامه', 'Appearance'), L('حالت روشن یا تیره و رنگ تأکیدی', 'Light or dark mode and accent color'))}
       ${navRow('#/more/family', 'users', L('همگام‌سازی خانواده', 'Family sharing'), L('تبادل فایل بین گوشی‌ها', 'Exchange files between phones'))}
       ${navRow('#/more/backup', 'shield', L('پشتیبان‌گیری و بازیابی', 'Backup & restore'), L('فایل روی همین گوشی', 'A file on this phone'))}
       ${navRow('#/more/about', 'info', L('راهنما و محدودیت‌ها', 'Help & limitations'), '')}
@@ -651,6 +654,7 @@ export function renderMore(sub = '') {
   if (sub === 'reminder') return reminderPage();
   if (sub === 'backup') return backupPage();
   if (sub === 'display') return displayPage();
+  if (sub === 'appearance') return appearancePage();
   if (sub === 'family') return familyPage();
   if (sub === 'about') return aboutPage();
   return moreIndex();
@@ -679,6 +683,18 @@ onAction('check-app-update', async (element) => {
   } finally {
     element.disabled = false;
   }
+});
+
+onAction('set-theme-mode', async (element) => {
+  const themeMode = APPEARANCE_MODES.includes(element.dataset.value) ? element.dataset.value : 'light';
+  await saveSettings({ themeMode });
+  rerender();
+});
+
+onAction('set-accent-color', async (element) => {
+  const accentColor = ACCENT_COLORS.includes(element.dataset.value) ? element.dataset.value : 'teal';
+  await saveSettings({ accentColor });
+  rerender();
 });
 
 onAction('set-lang', async (element) => {
@@ -962,6 +978,58 @@ onAction('delete-all', async () => {
 
 
 /* ---------------- version 2: display, family sharing, exports ---------------- */
+
+const ACCENT_LABELS = {
+  teal: () => L('فیروزه‌ای', 'Teal'),
+  blue: () => L('آبی', 'Blue'),
+  purple: () => L('بنفش', 'Purple'),
+  green: () => L('سبز', 'Green'),
+  amber: () => L('کهربایی', 'Amber'),
+  rose: () => L('رز', 'Rose'),
+};
+
+function appearancePage() {
+  const themeMode = APPEARANCE_MODES.includes(data.settings.themeMode)
+    ? data.settings.themeMode
+    : 'light';
+  const selectedAccent = ACCENT_COLORS.includes(data.settings.accentColor)
+    ? data.settings.accentColor
+    : 'teal';
+  return `<div class="view">
+    <div class="view-head">
+      ${backLink()}
+      <h1 class="page-title">${esc(L('ظاهر برنامه', 'Appearance'))}</h1>
+    </div>
+
+    <section class="card">
+      ${sectionTitle(L('حالت نمایش', 'Display mode'))}
+      ${segmented('theme-mode', [
+        { value: 'light', label: L('روشن', 'Light') },
+        { value: 'dark', label: L('تیره', 'Dark') },
+      ], themeMode, 'set-theme-mode')}
+      <p class="card__sub">${esc(L(
+        'حالت انتخابی فوراً در همه بخش‌های برنامه اعمال و روی همین گوشی ذخیره می‌شود.',
+        'Your choice applies immediately throughout the app and is saved on this phone.',
+      ))}</p>
+    </section>
+
+    <section class="card">
+      ${sectionTitle(L('رنگ تأکیدی', 'Accent color'))}
+      <p class="card__sub">${esc(L(
+        'رنگ دکمه‌ها و بخش‌های برجسته برنامه را انتخاب کنید.',
+        'Choose the color used for buttons and highlighted controls.',
+      ))}</p>
+      <div class="accent-grid" role="group" aria-label="${esc(L('رنگ تأکیدی', 'Accent color'))}">
+        ${ACCENT_COLORS.map((color) => `<button type="button" class="accent-option" data-action="set-accent-color"
+          data-value="${color}" aria-pressed="${color === selectedAccent ? 'true' : 'false'}">
+          <span class="accent-option__swatch" data-color="${color}" aria-hidden="true"></span>
+          <span>${esc(ACCENT_LABELS[color]())}</span>
+          <span class="accent-option__check" aria-hidden="true">${icon('check', 16)}</span>
+        </button>`).join('')}
+      </div>
+    </section>
+  </div>`;
+}
 
 function displayPage() {
   return `<div class="view">

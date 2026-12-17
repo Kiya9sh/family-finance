@@ -6,10 +6,14 @@
 import { L } from './i18n.js';
 
 const CODES = ['toman', 'rial', 'usd', 'eur', 'custom'];
+export const APPEARANCE_MODES = ['light', 'dark'];
+export const ACCENT_COLORS = ['teal', 'blue', 'purple', 'green', 'amber', 'rose'];
 
 let calendar = 'jalali';
 let currency = 'toman';
 let customCurrencyLabel = '';
+let appearanceMode = 'light';
+let accentColor = 'teal';
 
 export const CURRENCY_CODES = CODES;
 
@@ -32,6 +36,15 @@ export function setCurrencyMode(value, customLabel = '') {
 
 export function getCurrencyMode() {
   return currency;
+}
+
+export function setAppearance(mode, accent) {
+  appearanceMode = APPEARANCE_MODES.includes(mode) ? mode : 'light';
+  accentColor = ACCENT_COLORS.includes(accent) ? accent : 'teal';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.dataset.theme = appearanceMode;
+    document.documentElement.dataset.accent = accentColor;
+  }
 }
 
 export function currencyDecimals(code = currency) {

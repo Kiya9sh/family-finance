@@ -8,7 +8,9 @@
 
 import * as db from './db.js';
 import { L, getLang, setLang } from './i18n.js';
-import { setCalendarMode, setCurrencyMode } from './prefs.js';
+import {
+  ACCENT_COLORS, APPEARANCE_MODES, setAppearance, setCalendarMode, setCurrencyMode,
+} from './prefs.js';
 import {
   todayISO, currentMonthKey, monthKeyOfISO, monthKeyStartISO, monthKeyEndISO,
   addMonthsToKey, addMonthsToISO, addDaysISO, diffDaysISO, daysInMonthKey,
@@ -67,6 +69,8 @@ export const DEFAULT_SETTINGS = {
   currency: 'toman',
   customCurrencyLabel: '',
   currencyModel: 'unit-label-only',
+  themeMode: 'light',
+  accentColor: 'teal',
   onboarded: false,
   reminderEnabled: false,
   reminderTime: '21:00',
@@ -93,6 +97,8 @@ function normalizeSettings(stored = {}) {
     currency: hasCurrentCurrencyModel ? selectedCurrency : 'toman',
     customCurrencyLabel: stored.customCurrencyLabel || legacyFx.customLabel || '',
     currencyModel: 'unit-label-only',
+    themeMode: APPEARANCE_MODES.includes(stored.themeMode) ? stored.themeMode : 'light',
+    accentColor: ACCENT_COLORS.includes(stored.accentColor) ? stored.accentColor : 'teal',
     lastUsed: { ...DEFAULT_SETTINGS.lastUsed, ...(stored.lastUsed || {}) },
   };
 }
@@ -111,6 +117,7 @@ export async function initState() {
   setLang(data.settings.lang);
   setCalendarMode(data.settings.calendar);
   setCurrencyMode(data.settings.currency, data.settings.customCurrencyLabel);
+  setAppearance(data.settings.themeMode, data.settings.accentColor);
 
   await ensureDefaults();
   const created = await materializeRecurring();
@@ -189,6 +196,9 @@ export async function saveSettings(patch) {
   if (patch.calendar) setCalendarMode(patch.calendar);
   if (patch.currency || patch.customCurrencyLabel !== undefined) {
     setCurrencyMode(data.settings.currency, data.settings.customCurrencyLabel);
+  }
+  if (patch.themeMode !== undefined || patch.accentColor !== undefined) {
+    setAppearance(data.settings.themeMode, data.settings.accentColor);
   }
   if (patch.lang) setLang(patch.lang);
   await db.put('settings', data.settings);
@@ -959,6 +969,7 @@ export async function restoreBackup(payload) {
   setLang(data.settings.lang);
   setCalendarMode(data.settings.calendar);
   setCurrencyMode(data.settings.currency, data.settings.customCurrencyLabel);
+  setAppearance(data.settings.themeMode, data.settings.accentColor);
   await materializeRecurring();
   return true;
 }
@@ -970,6 +981,10 @@ export async function wipeEverything() {
     reminderEnabled: Boolean(data.settings.reminderEnabled),
     reminderTime: data.settings.reminderTime || '21:00',
   };
+  const keepAppearance = {
+    themeMode: data.settings.themeMode || 'light',
+    accentColor: data.settings.accentColor || 'teal',
+  };
   await db.wipeAll();
   db.STORES.forEach((name) => {
     if (name === 'settings') return;
@@ -980,8 +995,10 @@ export async function wipeEverything() {
     lang: keepLang,
     onboarded: keepOnboarded,
     ...keepReminder,
+    ...keepAppearance,
     createdAt: new Date().toISOString(),
   };
+  setAppearance(data.settings.themeMode, data.settings.accentColor);
   data.categories = [];
   await ensureDefaults();
 }
