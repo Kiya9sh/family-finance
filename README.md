@@ -180,10 +180,10 @@ If the app ever shows a blank page or the «برنامه بارگذاری نشد
 
 ## Version 2.2 — appearance and account details
 
-- **Appearance controls** — More → *Appearance* offers light or dark mode and six accent colors. Both choices are saved on-device and applied across the app.
+- **Appearance controls** — More → *Appearance* offers light or dark mode and six accent colors. Both choices are saved on-device and applied across the app; the PWA status-bar and browser theme colors follow the selected mode.
 - **Account card details** — Accounts can keep either the last four digits or an optional full card number. Full numbers stay masked in the list and can be revealed or copied on request; card numbers and IBANs also have one-tap copy actions. Do not save PINs or CVVs.
 - **Sensitive-data handling** — Full card numbers are excluded from reports and family-sharing files, but the unencrypted JSON backup includes them. Family-sharing files omit both card numbers and IBANs; reports include only the last four digits and IBAN when the sensitive-details option is enabled.
-- The service-worker cache is `family-finance-r8`.
+- The service-worker cache is `family-finance-r9`.
 
 ---
 

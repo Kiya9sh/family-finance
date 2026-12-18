@@ -44,6 +44,10 @@ export function setAppearance(mode, accent) {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.dataset.theme = appearanceMode;
     document.documentElement.dataset.accent = accentColor;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', appearanceMode === 'dark' ? '#10171e' : '#f6f7f9');
+    const statusBarStyle = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (statusBarStyle) statusBarStyle.setAttribute('content', appearanceMode === 'dark' ? 'black-translucent' : 'default');
   }
 }
 
