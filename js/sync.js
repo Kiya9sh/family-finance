@@ -39,7 +39,7 @@ export function buildShareFile() {
   SHARE_STORES.forEach((store) => {
     payload.data[store] = (data[store] || [])
       .filter((record) => !record.demo)
-      .map((record) => (store === 'accounts' ? { ...record, iban: '' } : record));
+      .map((record) => (store === 'accounts' ? { ...record, iban: '', cardNumber: '' } : record));
   });
   payload.data.tombstones = (data.tombstones || []).slice();
   return payload;
@@ -121,7 +121,10 @@ export async function mergeShareFile(payload) {
   for (const store of SHARE_STORES) {
     const list = (incoming[store] || [])
       .filter((record) => record && record.id)
-      .map((record) => remapRecord(store, record));
+      .map((record) => {
+        const next = remapRecord(store, record);
+        return store === 'accounts' ? { ...next, iban: '', cardNumber: '' } : next;
+      });
     if (!list.length) continue;
     const bucket = data[store] || [];
     const index = new Map(bucket.map((record) => [record.id, record]));
@@ -141,9 +144,9 @@ export async function mergeShareFile(payload) {
         return;
       }
       if ((record.updatedAt || '') > (existing.updatedAt || '')) {
-        /* Share files carry no IBAN; keep the one this phone already has. */
-        const next = store === 'accounts' && !record.iban && existing.iban
-          ? { ...record, iban: existing.iban }
+        /* Share files carry no IBAN or full card number; keep both local values. */
+        const next = store === 'accounts'
+          ? { ...record, iban: existing.iban || '', cardNumber: existing.cardNumber || '' }
           : record;
         index.set(record.id, next);
         toWrite.push(next);

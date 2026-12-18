@@ -34,10 +34,10 @@ Financial records are never sent anywhere. A record only leaves the phone if you
 
 ## Accounts and sensitive data
 
-- Accounts keep a nickname, an optional bank name, **four card digits at most**, and an optional IBAN.
-- The IBAN is masked in lists (`IR06 •••• •••• •••• 0001`) behind a reveal button and is **excluded from reports and backups' readable exports by default** (a report only includes it when the “last 4 digits and IBAN” switch is turned on).
-- The app never asks for a PIN, CVV, password or banking login, and there is no field for a full card number.
-- An account nickname or IBAN **does not connect to a bank** and **does not verify a balance**.
+- Accounts keep a nickname, an optional bank name, either the last four digits or an optional full card number, and an optional IBAN. Full card numbers are stored in this phone’s browser database without separate app-level encryption; they are masked in the list and can be copied with a deliberate tap.
+- Full card numbers and IBANs are excluded from family-sharing files; full card numbers are also excluded from reports. Reports can include the last four digits and IBAN only when the sensitive-details option is selected. The manual JSON backup is unencrypted and includes full card numbers and IBANs, so keep it secure.
+- The app never asks for a PIN, CVV, password or banking login. Do not save PINs, CVVs or other banking credentials.
+- An account nickname, card number or IBAN **does not connect to a bank** and **does not verify a balance**.
 
 ---
 
@@ -158,7 +158,7 @@ Added on top of version 1:
 
 ## Version history and recovery
 
-The current release is **version 2.1**. It restores multi-currency input and investment tracking without exchange-rate conversion, and includes a manual update control under More → App update.
+The current release is **version 2.2**. It adds local appearance preferences and optional full card-number storage with one-tap copying, while keeping PINs and CVVs out of the app.
 
 - **The database opener asks the phone which version is stored** and opens at
   least that, adding any missing stores. It keeps existing version-3 databases
@@ -175,6 +175,15 @@ If the app ever shows a blank page or the «برنامه بارگذاری نشد
 3. Removing the Home Screen icon removes that icon's storage, so back up first
    if you are going to do that.
 
+
+---
+
+## Version 2.2 — appearance and account details
+
+- **Appearance controls** — More → *Appearance* offers light or dark mode and six accent colors. Both choices are saved on-device and applied across the app.
+- **Account card details** — Accounts can keep either the last four digits or an optional full card number. Full numbers stay masked in the list and can be revealed or copied on request; card numbers and IBANs also have one-tap copy actions. Do not save PINs or CVVs.
+- **Sensitive-data handling** — Full card numbers are excluded from reports and family-sharing files, but the unencrypted JSON backup includes them. Family-sharing files omit both card numbers and IBANs; reports include only the last four digits and IBAN when the sensitive-details option is enabled.
+- The service-worker cache is `family-finance-r7`.
 
 ---
 

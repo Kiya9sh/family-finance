@@ -63,7 +63,7 @@ function moreIndex() {
       ${navRow('#/more/people', 'users', L('افراد خانواده', 'Family profiles'), L(`${faDigits(people.length)} نفر`, `${people.length} people`))}
       ${navRow('#/more/categories', 'tag', L('دسته‌بندی‌ها', 'Categories'), L(`${faDigits(data.categories.length)} دسته`, `${data.categories.length} categories`))}
       ${navRow('#/more/payees', 'store', L('فروشگاه‌ها و سایت‌ها', 'Stores & websites'), L(`${faDigits(data.payees.length)} مورد`, `${data.payees.length} saved`))}
-      ${navRow('#/more/accounts', 'card', L('حساب‌ها', 'Accounts'), L('فقط نام و چهار رقم آخر', 'Nickname and last 4 digits only'))}
+      ${navRow('#/more/accounts', 'card', L('حساب‌ها', 'Accounts'), L('نام و شماره کارت یا شبا', 'Name, card number or IBAN'))}
       ${navRow('#/more/reminder', 'bell', L('یادآور روزانه', 'Daily reminder'), data.settings.reminderEnabled ? `${data.settings.reminderTime}` : L('خاموش', 'Off'))}
       ${navRow('#/more/display', 'calendar', L('تقویم و واحد پول', 'Calendar & currency'), L('تومان، ریال، دلار، یورو یا دلخواه؛ بدون تبدیل', 'Toman, Rial, USD, Euro or custom; no conversion'))}
       ${navRow('#/more/appearance', 'palette', L('ظاهر برنامه', 'Appearance'), L('حالت روشن یا تیره و رنگ تأکیدی', 'Light or dark mode and accent color'))}
@@ -104,7 +104,7 @@ function moreIndex() {
       </div>
     </section>
 
-    <p class="version">${esc(L('مدیریت مالی خانواده', 'Family Finance'))} · v2.1</p>
+    <p class="version">${esc(L('مدیریت مالی خانواده', 'Family Finance'))} · v2.2</p>
   </div>`;
 }
 
@@ -331,6 +331,22 @@ function maskIban(iban) {
   return `${clean.slice(0, 4)} •••• •••• •••• ${clean.slice(-4)}`;
 }
 
+function groupCardNumber(cardNumber) {
+  return String(cardNumber || '').replace(/(.{4})/g, '$1 ').trim();
+}
+
+function maskCardNumber(cardNumber) {
+  const digits = normalizeDigits(cardNumber).replace(/\D/g, '');
+  if (!digits) return '';
+  return groupCardNumber(`${'•'.repeat(Math.max(0, digits.length - 4))}${digits.slice(-4)}`);
+}
+
+function displayCardNumber(account, shown) {
+  const digits = normalizeDigits(account.cardNumber || '').replace(/\D/g, '');
+  if (digits) return shown ? groupCardNumber(digits) : maskCardNumber(digits);
+  return account.last4 ? (shown ? account.last4 : `•••• ${account.last4}`) : '';
+}
+
 function accountsPage() {
   return `<div class="view">
     <div class="view-head">
@@ -339,8 +355,8 @@ function accountsPage() {
       <button type="button" class="btn btn--primary btn--small" data-action="new-account">${icon('plus', 16)}</button>
     </div>
     ${note(esc(L(
-      'وارد کردن نام حساب یا شبا، حساب شما را به بانک وصل نمی‌کند و مانده را بررسی نمی‌کند. شماره کارت کامل، رمز، CVV یا اطلاعات ورود بانک را هرگز وارد نکنید.',
-      'An account name or IBAN does not connect to your bank and does not check a balance. Never enter a full card number, PIN, CVV or banking login details.',
+      'شماره کارت کامل در حافظه مرورگر همین گوشی و بدون رمزگذاری جداگانه ذخیره می‌شود؛ در فهرست پنهان است و فقط با انتخاب شما کپی یا نمایش داده می‌شود. شماره کارت در فایل تبادل خانواده و گزارش‌ها نمی‌آید، اما در فایل پشتیبان JSON رمزگذاری‌نشده ذخیره می‌شود. هرگز رمز، CVV یا اطلاعات ورود بانک را وارد نکنید.',
+      'Full card numbers are stored in this phone’s browser storage without separate app-level encryption, stay masked in the list, and are copied or revealed only when you choose. Full card numbers are excluded from family-sharing files and reports, but included in unencrypted JSON backups. An account name or IBAN does not connect to your bank or check a balance. Never enter a PIN, CVV, password or banking login details.',
     )), 'warn')}
     <section class="card">
       ${data.accounts.length
@@ -348,18 +364,23 @@ function accountsPage() {
             ${data.accounts
               .map((account) => {
                 const shown = revealedAccounts.has(account.id);
+                const cardDisplay = displayCardNumber(account, shown);
                 return `<li class="plain-list__item plain-list__item--stacked">
                 <div class="plain-list__button">
                   <div class="plain-list__main">
                     <span class="plain-list__title">${esc(account.nickname)}</span>
                     <span class="plain-list__meta">
                       ${esc(account.bank ? account.bank : L('حساب', 'Account'))}
-                      · ${esc(account.last4 ? (shown ? account.last4 : `•••• ${account.last4}`) : L('بدون چهار رقم', 'no last digits'))}
+                      · ${esc(cardDisplay || L('بدون شماره کارت', 'No card number'))}
                     </span>
                     ${account.iban ? `<span class="plain-list__meta mono">${esc(shown ? account.iban : maskIban(account.iban))}</span>` : ''}
                     ${account.note ? `<span class="plain-list__meta">${esc(account.note)}</span>` : ''}
                   </div>
-                  <div class="row row--gap">
+                  <div class="row row--gap row--wrap">
+                    ${account.cardNumber ? `<button type="button" class="icon-btn" data-action="copy-account-card" data-id="${esc(account.id)}"
+                      aria-label="${esc(L('کپی شماره کارت', 'Copy card number'))}" title="${esc(L('کپی شماره کارت', 'Copy card number'))}">${icon('copy', 18)}</button>` : ''}
+                    ${account.iban ? `<button type="button" class="icon-btn" data-action="copy-account-iban" data-id="${esc(account.id)}"
+                      aria-label="${esc(L('کپی شبا', 'Copy IBAN'))}" title="${esc(L('کپی شبا', 'Copy IBAN'))}">${icon('copy', 18)}</button>` : ''}
                     <button type="button" class="icon-btn" data-action="reveal-account" data-id="${esc(account.id)}"
                       aria-label="${esc(shown ? L('پنهان کردن', 'Hide') : L('نمایش', 'Show'))}">${icon('lock', 18)}</button>
                     <button type="button" class="icon-btn" data-action="edit-account" data-id="${esc(account.id)}"
@@ -376,8 +397,8 @@ function accountsPage() {
             iconName: 'card',
             title: L('حسابی ثبت نشده', 'No accounts saved'),
             text: esc(L(
-              'برای اینکه بدانید درآمد به کدام حساب می‌رود، می‌توانید فقط نام و چهار رقم آخر را ذخیره کنید.',
-              'To remember which account money goes to, save just a nickname and the last four digits.',
+              'نام حساب، چهار رقم آخر یا شماره کامل کارت و شبا را برای دسترسی سریع ذخیره کنید.',
+              'Save an account name, last four digits or full card number, and IBAN for quick access.',
             )),
             action: `<button type="button" class="btn btn--primary" data-action="new-account">${esc(L('افزودن حساب', 'Add account'))}</button>`,
           })}
@@ -410,10 +431,16 @@ function openAccountSheet(existing = null) {
       input: `<input class="input" name="bank" maxlength="40" autocomplete="off" value="${esc(existing ? existing.bank || '' : '')}">`,
     })}
     ${field({
+      label: L('شماره کامل کارت (اختیاری)', 'Full card number (optional)'),
+      input: `<input class="input mono" type="text" inputmode="numeric" maxlength="23" name="cardNumber" autocomplete="off" dir="ltr"
+        value="${esc(existing ? groupCardNumber(existing.cardNumber || '') : '')}" placeholder="1234 5678 9012 3456">`,
+      hint: esc(L('شماره در این گوشی ذخیره و در فهرست پنهان می‌شود؛ رمز و CVV را وارد نکنید.', 'Saved on this phone and masked in the list. Never enter a PIN or CVV.')),
+    })}
+    ${field({
       label: L('چهار رقم آخر کارت (اختیاری)', 'Last 4 card digits (optional)'),
       input: `<input class="input" type="text" inputmode="numeric" maxlength="4" name="last4" autocomplete="off"
         value="${esc(existing ? existing.last4 || '' : '')}" placeholder="1234">`,
-      hint: esc(L('فقط چهار رقم؛ شماره کامل کارت را وارد نکنید.', 'Four digits only — never the full card number.')),
+      hint: esc(L('اگر شماره کامل را نمی‌خواهید ذخیره کنید، فقط چهار رقم آخر را وارد کنید.', 'Use this field if you prefer to save only the last four digits.')),
     })}
     ${field({
       label: L('شبا (اختیاری)', 'IBAN (optional)'),
@@ -441,12 +468,23 @@ function openAccountSheet(existing = null) {
       form.querySelector('[data-form-error]').textContent = L('نام حساب را بنویسید.', 'Type an account nickname.');
       return;
     }
-    const last4Raw = normalizeDigits(form.elements.last4.value).replace(/\D/g, '').slice(-4);
+    const cardNumber = normalizeDigits(form.elements.cardNumber.value).replace(/\D/g, '');
+    if (cardNumber && (cardNumber.length < 12 || cardNumber.length > 19)) {
+      form.querySelector('[data-form-error]').textContent = L(
+        'شماره کارت باید بین ۱۲ تا ۱۹ رقم باشد.',
+        'A card number must contain 12 to 19 digits.',
+      );
+      return;
+    }
+    const last4Raw = cardNumber
+      ? cardNumber.slice(-4)
+      : normalizeDigits(form.elements.last4.value).replace(/\D/g, '').slice(-4);
     await upsert('accounts', {
       ...(existing || {}),
       nickname,
       profileId: form.elements.profileId ? form.elements.profileId.value : existing && existing.profileId,
       bank: form.elements.bank.value.trim(),
+      cardNumber,
       last4: last4Raw,
       iban: form.elements.iban.value.trim().replace(/\s+/g, '').toUpperCase(),
       note: form.elements.note.value.trim(),
@@ -549,8 +587,8 @@ function backupPage() {
       ${sectionTitle(L('ساخت پشتیبان یا خروجی', 'Make a backup or an export'))}
       ${formatGuide()}
       <p class="card__sub">${esc(L(
-        'همه افراد، تراکنش‌ها، وام‌ها، قرض‌ها و تنظیمات در یک فایل JSON ذخیره می‌شود. این فایل رمزگذاری نشده است؛ آن را در جای امن نگه دارید.',
-        'Everyone, transactions, loans, lending and settings go into one JSON file. It is not encrypted — keep it somewhere safe.',
+        'همه افراد، تراکنش‌ها، وام‌ها، قرض‌ها و تنظیمات در یک فایل JSON ذخیره می‌شود. این فایل رمزگذاری نشده است و شماره کامل کارت‌های ذخیره‌شده را هم دارد؛ آن را در جای امن نگه دارید.',
+        'Everyone, transactions, loans, lending and settings go into one JSON file. It is not encrypted and includes any full card numbers you save; keep the file especially secure.',
       ))}</p>
       <div class="row row--gap row--wrap">
         <button type="button" class="btn btn--primary btn--small" data-action="backup-export">
@@ -640,7 +678,7 @@ function aboutPage() {
       ))}</p>
     </section>
 
-    <p class="version">${esc(L('مدیریت مالی خانواده', 'Family Finance'))} · v2.1 · ${esc(faDigits(todayISO()))}</p>
+    <p class="version">${esc(L('مدیریت مالی خانواده', 'Family Finance'))} · v2.2 · ${esc(faDigits(todayISO()))}</p>
   </div>`;
 }
 
@@ -843,6 +881,24 @@ onAction('new-account', () => openAccountSheet());
 onAction('edit-account', (element) => {
   const account = data.accounts.find((item) => item.id === element.dataset.id);
   if (account) openAccountSheet(account);
+});
+onAction('copy-account-card', async (element) => {
+  const account = data.accounts.find((item) => item.id === element.dataset.id);
+  if (!account || !account.cardNumber) return;
+  const copied = await copyToClipboard(account.cardNumber);
+  toast(
+    copied ? L('شماره کارت کپی شد.', 'Card number copied.') : L('کپی انجام نشد؛ دسترسی کلیپ‌بورد در دسترس نیست.', 'Could not copy; clipboard access is unavailable.'),
+    copied ? 'ok' : 'warn',
+  );
+});
+onAction('copy-account-iban', async (element) => {
+  const account = data.accounts.find((item) => item.id === element.dataset.id);
+  if (!account || !account.iban) return;
+  const copied = await copyToClipboard(account.iban);
+  toast(
+    copied ? L('شبا کپی شد.', 'IBAN copied.') : L('کپی انجام نشد؛ دسترسی کلیپ‌بورد در دسترس نیست.', 'Could not copy; clipboard access is unavailable.'),
+    copied ? 'ok' : 'warn',
+  );
 });
 onAction('reveal-account', (element) => {
   const id = element.dataset.id;
@@ -1106,8 +1162,8 @@ function familyPage() {
     <section class="card">
       ${sectionTitle(L('فرستادن به گوشی دیگر', 'Send to another phone'))}
       <p class="card__sub">${esc(L(
-        'فایل JSON تبادل را با AirDrop، فایل‌ها یا پیام بفرستید. شماره شبا در این فایل نمی‌آید.',
-        'Send the exchange file with AirDrop, Files or a message. IBANs are left out of this file.',
+        'فایل JSON تبادل را با AirDrop، فایل‌ها یا پیام بفرستید. شماره کارت و شبا در این فایل نمی‌آیند؛ این اطلاعات روی همین گوشی می‌مانند.',
+        'Send the exchange file with AirDrop, Files or a message. Full card numbers and IBANs are left out of this file and stay on this phone.',
       ))}</p>
       <button type="button" class="btn btn--primary btn--small" data-action="share-export">
         ${icon('share', 16)}<span>${esc(L('ساخت فایل تبادل', 'Make exchange file'))}</span>
