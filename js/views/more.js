@@ -11,7 +11,7 @@ import {
 import { currentMonthKey, todayISO, pad2, monthKeyOfISO, addMonthsToKey } from '../jalali.js';
 import {
   escapeHtml as esc, formatMoney, formatDate, downloadText, shareOrDownload, copyToClipboard,
-  fileStamp, faDigits,
+  fileStamp, faDigits, normalizeDigits,
 } from '../util.js';
 import {
   openSheet, confirmDialog, toast, field, selectInput, checkboxRow, note, emptyState, icon,
